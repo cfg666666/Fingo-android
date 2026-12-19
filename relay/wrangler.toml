@@ -1,0 +1,20 @@
+name = "fingo-relay"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# 上游用 Workers AI binding，部署不用任何 API Key、不用设 secret
+[ai]
+binding = "AI"
+
+[vars]
+PUBLIC_MODEL = "fingo-default"
+UPSTREAM_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+FREE_LIMIT = "3"
+IP_DAILY_LIMIT = "30"
+MAX_TOKENS_CAP = "1024"
+
+# 计数存储：先建 KV 命名空间，再把返回的 id 填到下面
+#   wrangler kv namespace create FREE_QUOTA
+[[kv_namespaces]]
+binding = "FREE_QUOTA"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
