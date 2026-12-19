@@ -1,0 +1,62 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust Android target
+        run: rustup target add aarch64-linux-android
+
+      - name: Install Android NDK
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/26.3.11579264" >> "$GITHUB_ENV"
+
+      - name: Install Dioxus CLI
+        run: cargo install dioxus-cli --version 0.7.12 --locked
+
+      - name: Build APK
+        run: dx bundle --platform android --release --target aarch64-linux-android
+
+      - name: Collect APK
+        run: |
+          APK=$(find . -name "*.apk" -not -path "./target/*" | head -1)
+          if [ -z "$APK" ]; then APK=$(find target -name "*.apk" | head -1); fi
+          echo "found: $APK"
+          cp "$APK" Fingo.apk
+          ls -lh Fingo.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fingo-android
+          path: Fingo.apk
+          if-no-files-found: error
+
+      - name: Publish release v0.1.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: Fingo 安卓版 v0.1.0
+          files: Fingo.apk
+          body: |
+            Fingo 安卓版首个版本（Dioxus 0.7 纯 Rust）。
+
+            - 体验模式：打开就能聊，每台设备免费 3 条；用完后去设置里填自己的 API（OpenAI 兼容接口）继续聊
+            - 仅 arm64-v8a 架构，普通安卓手机可装，x86 模拟器装不了
+            - debug 签名，可直接安装，不能上架应用商店
+            - 语音识别入口在，但识别文字回填还没通（缺 RecognitionListener 辅助类）
+            - 未真机测试，装不上或打不开欢迎反馈
