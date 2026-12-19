@@ -1,0 +1,18 @@
+[application]
+name = "fingo"
+default_platform = "mobile"
+
+[web.app]
+title = "Fingo"
+
+[bundle]
+identifier = "com.cfg666666.fingo"
+publisher = "cfg666666"
+
+[android]
+min_sdk = 26
+target_sdk = 34
+
+[android.permissions]
+"android.permission.INTERNET" = { description = "网络访问" }
+"android.permission.RECORD_AUDIO" = { description = "语音识别" }
